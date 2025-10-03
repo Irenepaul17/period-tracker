@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Period Tracking App Prototype</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            background: white;
+            border-radius: 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+            width: 320px;
+            height: 580px;
+            position: relative;
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            font-size: 12px;
+            font-weight: 500;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #e9ecef;
+            background: white;
+        }
+
+        .header h1 {
+            margin: 0 0 15px 0;
+            font-size: 24px;
+            color: #333;
+        }
+
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mode-chip {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mode-chip:hover {
+            border-color: #007bff;
+        }
+
+        .mode-chip.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .cycle-display {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .cycle-day {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .cycle-info {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .action-card {
+            padding: 20px;
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .action-card:hover {
+            border-color: #007bff;
+            box-shadow: 0 4px 12px rgba(0,123,255,0.1);
+        }
+
+        .action-card .icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .action-card .title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .overview-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .overview-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .overview-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-nav {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            margin-bottom: 20px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 8px 4px;
+            color: #666;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .calendar-day:hover {
+            background: #f8f9fa;
+        }
+
+        .calendar-day.period {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .calendar-day.fertile {
+            background: #4ecdc4;
+            color: white;
+        }
+
+        .calendar-day.ovulation {
+            background: #45b7d1;
+            color: white;
+        }
+
+        .calendar-day.today {
+            border: 2px solid #007bff;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .insights-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .insights-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .insights-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .info-btn {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #e9ecef;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calendar-day.logged::after {
+            content: "";
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #007bff;
+        }
+
+        .chart-area {
+            height: 80px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .settings-section {
+            margin-bottom: 25px;
+        }
+
+        .settings-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f3f4;
+            font-size: 14px;
+        }
+
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background: #ccc;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: #007bff;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .toggle-switch.active::after {
+            left: 22px;
+        }
+
+        .settings-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 10px 0;
+            transition: all 0.2s ease;
+        }
+
+        .settings-btn:hover {
+            border-color: #007bff;
+            background: #f8f9ff;
+        }
+
+        .settings-btn.danger {
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+
+        .settings-btn.danger:hover {
+            background: #fff5f5;
+        }
+
+        .bottom-nav {
+            display: flex;
+            border-top: 1px solid #e9ecef;
+            background: white;
+        }
+
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 12px 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 10px;
+            color: #666;
+            border: none;
+            background: none;
+        }
+
+        .nav-item:focus {
+            outline: 2px solid #007bff;
+            outline-offset: -2px;
+        }
+
+        .nav-item.active {
+            color: #007bff;
+            background: #f8f9ff;
+        }
+
+        .nav-item .nav-icon {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 280px;
+            margin: 20px;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .modal-text {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.4;
+            margin-bottom: 20px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .modal-btn.primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .modal-btn.secondary {
+            background: #e9ecef;
+            color: #666;
+        }
+
+        .offline-banner {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #ffeaa7;
+        }
+
+        .premium-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-size: 12px;
+            margin: 15px 0;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .premium-banner.dismissed {
+            display: none;
+        }
+
+        .dismiss-btn {
+            position: absolute;
+            top: 5px;
+            right: 8px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .dismiss-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #007bff;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .privacy-badge {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .prediction-explanation {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 11px;
+            color: #666;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 1001;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        /* Log Screen Styles */
+        .log-form {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #e9ecef;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .flow-slider {
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .flow-range {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #e3f2fd, #2196f3, #d32f2f, #8b0000);
+            outline: none;
+            cursor: pointer;
+            -webkit-appearance: none;
+        }
+
+        .flow-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid #007bff;
+            cursor: pointer;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 10px;
+            color: #666;
+        }
+
+        .mood-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .mood-option {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+
+        .mood-option:hover, .mood-option.selected {
+            border-color: #007bff;
+            background: #f8f9ff;
+        }
+
+        .symptom-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .symptom-option {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .symptom-option:hover, .symptom-option.selected {
+            border-color: #007bff;
+            background: #f8f9ff;
+        }
+
+        .notes-textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 12px;
+            resize: vertical;
+            font-family: Arial, sans-serif;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 15px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .save-btn:hover {
+            background: #0056b3;
+        }
+
+        .chart-bars {
+            display: flex;
+            align-items: end;
+            justify-content: space-around;
+            height: 60px;
+            padding: 10px;
+        }
+
+        .chart-bar {
+            width: 12px;
+            background: #007bff;
+            border-radius: 2px;
+            opacity: 0.8;
+        }
+
+        .chart-line {
+            position: relative;
+            height: 60px;
+            padding: 10px;
+        }
+
+        .chart-line svg {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Privacy Badge -->
+        <div class="privacy-badge">
+            🔒 Secure
+        </div>
+
+        <!-- Home Screen -->
+        <div class="screen active" id="home">
+            <div class="status-bar">
+                <span>9:41 AM</span>
+                <span>🔋 100%</span>
+            </div>
+
+            <div class="header">
+                <h1>CycleTracker</h1>
+                <div class="mode-selector">
+                    <div class="mode-chip active" data-mode="cycle" onclick="switchMode(this, 'Cycle')">Cycle</div>
+                    <div class="mode-chip" data-mode="contraception" onclick="switchMode(this, 'Birth Control')">Birth Control</div>
+                    <div class="mode-chip" data-mode="ttc" onclick="switchMode(this, 'TTC')">TTC</div>
+                    <div class="mode-chip" data-mode="perimenopause" onclick="switchMode(this, 'Perimenopause')">Perimenopause</div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="cycle-display">
+                    <div class="cycle-day">Day 14</div>
+                    <div class="cycle-info">
+                        Next period in 14 days<br>
+                        🌱 Fertile window
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <div class="action-card" onclick="showScreen('log')">
+                        <div class="icon">📝</div>
+                        <div class="title">Log Symptoms</div>
+                    </div>
+                    <div class="action-card" onclick="showCustomSymptoms()">
+                        <div class="icon">➕</div>
+                        <div class="title">Add Custom</div>
+                    </div>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-title">Today's Overview</div>
+                    <div class="overview-item">
+                        <span>Latest Mood</span>
+                        <span id="home-mood">😊 Good</span>
+                    </div>
+                    <div class="overview-item">
+                        <span>Flow Status</span>
+                        <span id="home-flow">None</span>
+                    </div>
+                    <div class="overview-item">
+                        <span>Last Logged</span>
+                        <span id="home-last-log">Today</span>
+                    </div>
+                </div>
+
+                <div class="offline-banner">
+                    📶 Offline mode - Data will sync when connected
+                </div>
+
+                <div class="premium-banner" id="premium-banner">
+                    ✨ Unlock Premium Insights<br>
+                    <small>One-time purchase available • No subscription required</small>
+                    <button class="dismiss-btn" onclick="dismissPremiumBanner()" aria-label="Dismiss premium banner">&times;</button>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-item active" data-target="home" onclick="showScreen('home')" aria-label="Home screen">
+                    <div class="nav-icon">🏠</div>
+                    <div>Home</div>
+                </button>
+                <button class="nav-item" data-target="log" onclick="showScreen('log')" aria-label="Log symptoms">
+                    <div class="nav-icon">📝</div>
+                    <div>Log</div>
+                </button>
+                <button class="nav-item" data-target="calendar" onclick="showScreen('calendar')" aria-label="Calendar view">
+                    <div class="nav-icon">📅</div>
+                    <div>Calendar</div>
+                </button>
+                <button class="nav-item" data-target="insights" onclick="showScreen('insights')" aria-label="Insights and trends">
+                    <div class="nav-icon">📊</div>
+                    <div>Insights</div>
+                </button>
+                <button class="nav-item" data-target="settings" onclick="showScreen('settings')" aria-label="App settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>Settings</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Log Screen -->
+        <div class="screen" id="log">
+            <div class="status-bar">
+                <span>9:41 AM</span>
+                <span>🔋 100%</span>
+            </div>
+
+            <div class="header">
+                <h1>Log Symptoms</h1>
+                <p style="margin: 5px 0 0 0; font-size: 12px; color: #666;" id="log-date">Today - September 14, 2025</p>
+            </div>
+
+            <div class="content">
+                <div class="log-form">
+                    <div class="form-group">
+                        <label class="form-label">Flow Intensity</label>
+                        <div class="flow-slider">
+                            <input type="range" min="0" max="4" value="0" class="flow-range" id="flowRange" onchange="updateFlowLabel()">
+                            <div class="slider-labels">
+                                <span>None</span>
+                                <span>Spotting</span>
+                                <span>Light</span>
+                                <span>Medium</span>
+                                <span>Heavy</span>
+                            </div>
+                        </div>
+                        <p style="text-align: center; margin-top: 8px; font-size: 12px; color: #666;" id="flow-label">No flow</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Mood</label>
+                        <div class="mood-grid">
+                            <div class="mood-option" onclick="toggleSelection(this)">😊 Happy</div>
+                            <div class="mood-option" onclick="toggleSelection(this)">😔 Sad</div>
+                            <div class="mood-option" onclick="toggleSelection(this)">😠 Irritated</div>
+                            <div class="mood-option" onclick="toggleSelection(this)">😰 Anxious</div>
+                            <div class="mood-option" onclick="toggleSelection(this)">😴 Tired</div>
+                            <div class="mood-option" onclick="toggleSelection(this)">⚡ Energetic</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Physical Symptoms</label>
+                        <div class="symptom-grid">
+                            <div class="symptom-option" onclick="toggleSelection(this)">🤕 Cramps</div>
+                            <div class="symptom-option" onclick="toggleSelection(this)">💨 Bloating</div>
+                            <div class="symptom-option" onclick="toggleSelection(this)">🤯 Headache</div>
+                            <div class="symptom-option" onclick="toggleSelection(this)">😣 Breast Pain</div>
+                            <div class="symptom-option" onclick="toggleSelection(this)">🤢 Nausea</div>
+                            <div class="symptom-option" onclick="toggleSelection(this)">🦴 Back Pain</div>
+                            <div class="symptom-option" onclick="toggleSelection(this)">🎭 Skin Issues</div>
+                            <div class="symptom-option" onclick="toggleSelection(this)">🍽️ Cravings</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea class="notes-textarea" placeholder="Add any additional notes about your day, symptoms, or feelings..."></textarea>
+                    </div>
+
+                    <button class="save-btn" onclick="saveLogEntry()">Save Entry</button>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-item" data-target="home" onclick="showScreen('home')" aria-label="Home screen">
+                    <div class="nav-icon">🏠</div>
+                    <div>Home</div>
+                </button>
+                <button class="nav-item active" data-target="log" onclick="showScreen('log')" aria-label="Log symptoms">
+                    <div class="nav-icon">📝</div>
+                    <div>Log</div>
+                </button>
+                <button class="nav-item" data-target="calendar" onclick="showScreen('calendar')" aria-label="Calendar view">
+                    <div class="nav-icon">📅</div>
+                    <div>Calendar</div>
+                </button>
+                <button class="nav-item" data-target="insights" onclick="showScreen('insights')" aria-label="Insights and trends">
+                    <div class="nav-icon">📊</div>
+                    <div>Insights</div>
+                </button>
+                <button class="nav-item" data-target="settings" onclick="showScreen('settings')" aria-label="App settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>Settings</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Calendar Screen -->
+        <div class="screen" id="calendar">
+            <div class="status-bar">
+                <span>9:41 AM</span>
+                <span>🔋 100%</span>
+            </div>
+
+            <div class="header">
+                <div class="calendar-header">
+                    <button class="calendar-nav" onclick="changeMonth(-1)" aria-label="Previous month">‹</button>
+                    <h1 id="calendar-title">September 2025</h1>
+                    <button class="calendar-nav" onclick="changeMonth(1)" aria-label="Next month">›</button>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- Calendar will be generated dynamically -->
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #ff6b6b;"></div>
+                        <span>Period</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #4ecdc4;"></div>
+                        <span>Fertile</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #45b7d1;"></div>
+                        <span>Ovulation</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="border: 2px solid #007bff; background: transparent;"></div>
+                        <span>Today</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-item" data-target="home" onclick="showScreen('home')" aria-label="Home screen">
+                    <div class="nav-icon">🏠</div>
+                    <div>Home</div>
+                </button>
+                <button class="nav-item" data-target="log" onclick="showScreen('log')" aria-label="Log symptoms">
+                    <div class="nav-icon">📝</div>
+                    <div>Log</div>
+                </button>
+                <button class="nav-item active" data-target="calendar" onclick="showScreen('calendar')" aria-label="Calendar view">
+                    <div class="nav-icon">📅</div>
+                    <div>Calendar</div>
+                </button>
+                <button class="nav-item" data-target="insights" onclick="showScreen('insights')" aria-label="Insights and trends">
+                    <div class="nav-icon">📊</div>
+                    <div>Insights</div>
+                </button>
+                <button class="nav-item" data-target="settings" onclick="showScreen('settings')" aria-label="App settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>Settings</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Insights Screen -->
+        <div class="screen" id="insights">
+            <div class="status-bar">
+                <span>9:41 AM</span>
+                <span>🔋 100%</span>
+            </div>
+
+            <div class="header">
+                <h1>Your Insights</h1>
+            </div>
+
+            <div class="content">
+                <div class="insights-card">
+                    <div class="insights-header">
+                        <div class="insights-title">Sleep Patterns</div>
+                        <button class="info-btn" onclick="showInsightInfo('sleep')" aria-label="Sleep pattern information">?</button>
+                    </div>
+                    <div class="chart-area">
+                        <div class="chart-bars">
+                            <div class="chart-bar" style="height: 30px;"></div>
+                            <div class="chart-bar" style="height: 45px;"></div>
+                            <div class="chart-bar" style="height: 35px;"></div>
+                            <div class="chart-bar" style="height: 50px;"></div>
+                            <div class="chart-bar" style="height: 40px;"></div>
+                            <div class="chart-bar" style="height: 55px;"></div>
+                            <div class="chart-bar" style="height: 45px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="insights-card">
+                    <div class="insights-header">
+                        <div class="insights-title">Mood Tracking</div>
+                        <button class="info-btn" onclick="showInsightInfo('mood')" aria-label="Mood tracking information">?</button>
+                    </div>
+                    <div class="chart-area">
+                        <div class="chart-line">
+                            <svg viewBox="0 0 200 40">
+                                <polyline fill="none" stroke="#007bff" stroke-width="2" 
+                                    points="10,30 30,25 50,20 70,15 90,25 110,30 130,20 150,15 170,25 190,20"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="insights-card">
+                    <div class="insights-header">
+                        <div class="insights-title">PMS Symptoms</div>
+                        <button class="info-btn" onclick="showInsightInfo('pms')" aria-label="PMS symptoms information">?</button>
+                    </div>
+                    <div class="chart-area">
+                        <div class="chart-bars">
+                            <div class="chart-bar" style="height: 25px; background: #ff6b6b;"></div>
+                            <div class="chart-bar" style="height: 40px; background: #ff6b6b;"></div>
+                            <div class="chart-bar" style="height: 35px; background: #ff6b6b;"></div>
+                            <div class="chart-bar" style="height: 20px; background: #ff6b6b;"></div>
+                            <div class="chart-bar" style="height: 45px; background: #ff6b6b;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-title">Quick Stats</div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value">28</div>
+                            <div class="stat-label">Avg Cycle</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">5</div>
+                            <div class="stat-label">Period Days</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">7.2</div>
+                            <div class="stat-label">Sleep Score</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">85%</div>
+                            <div class="stat-label">Prediction</div>
+                        </div>
+                    </div>
+                    <div class="prediction-explanation">
+                        <strong>How predictions work:</strong> Based on your last 6 cycles (average: 28 days). Accuracy improves with more data.
+                        <button style="background: none; border: none; color: #007bff; cursor: pointer; font-size: 11px;" onclick="showPredictionDetails()">Learn more</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-item" data-target="home" onclick="showScreen('home')" aria-label="Home screen">
+                    <div class="nav-icon">🏠</div>
+                    <div>Home</div>
+                </button>
+                <button class="nav-item" data-target="log" onclick="showScreen('log')" aria-label="Log symptoms">
+                    <div class="nav-icon">📝</div>
+                    <div>Log</div>
+                </button>
+                <button class="nav-item" data-target="calendar" onclick="showScreen('calendar')" aria-label="Calendar view">
+                    <div class="nav-icon">📅</div>
+                    <div>Calendar</div>
+                </button>
+                <button class="nav-item active" data-target="insights" onclick="showScreen('insights')" aria-label="Insights and trends">
+                    <div class="nav-icon">📊</div>
+                    <div>Insights</div>
+                </button>
+                <button class="nav-item" data-target="settings" onclick="showScreen('settings')" aria-label="App settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>Settings</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div class="screen" id="settings">
+            <div class="status-bar">
+                <span>9:41 AM</span>
+                <span>🔋 100%</span>
+            </div>
+
+            <div class="header">
+                <h1>Settings</h1>
+            </div>
+
+            <div class="content">
+                <div class="settings-section">
+                    <div class="settings-title">🔔 Notifications</div>
+                    <div class="settings-item">
+                        <span>Period Reminders</span>
+                        <div class="toggle-switch active" onclick="toggleSetting(this, 'period-reminders')"></div>
+                    </div>
+                    <div class="settings-item">
+                        <span>Ovulation Alerts</span>
+                        <div class="toggle-switch active" onclick="toggleSetting(this, 'ovulation-alerts')"></div>
+                    </div>
+                    <div class="settings-item">
+                        <span>PMS Notifications</span>
+                        <div class="toggle-switch" onclick="toggleSetting(this, 'pms-notifications')"></div>
+                    </div>
+                    <div class="settings-item">
+                        <span>Daily Log Reminder</span>
+                        <div class="toggle-switch" onclick="toggleSetting(this, 'daily-reminders')"></div>
+                    </div>
+                    <div class="settings-item">
+                        <span>Medication Reminders</span>
+                        <div class="toggle-switch active" onclick="toggleSetting(this, 'medication-reminders')"></div>
+                    </div>
+                    <button class="settings-btn" onclick="testNotifications()" style="margin-top: 10px; font-size: 12px; padding: 10px;">📱 Test Notifications</button>
+                </div>
+
+                <div class="settings-section">
+                    <div class="settings-title">📱 Widget & Sharing</div>
+                    <button class="settings-btn" onclick="addHomeWidget()">Add Home Screen Widget</button>
+                    <button class="settings-btn" onclick="shareWithPartner()">Partner Access (Read-only)</button>
+                </div>
+
+                <div class="settings-section">
+                    <div class="settings-title">🛡️ Privacy & Data</div>
+                    <div class="settings-item">
+                        <span>Cloud Backup</span>
+                        <div class="toggle-switch active" onclick="toggleSetting(this, 'cloud-backup')"></div>
+                    </div>
+                    <div class="settings-item">
+                        <span>Anonymous Usage Stats</span>
+                        <div class="toggle-switch" onclick="toggleSetting(this, 'usage-stats')"></div>
+                    </div>
+                    <button class="settings-btn" onclick="exportData()">Export My Data</button>
+                    <button class="settings-btn" onclick="backupData()">📤 Backup to Cloud</button>
+                    <button class="settings-btn danger" onclick="deleteAllData()">Delete All My Data</button>
+                </div>
+
+                <div class="settings-section">
+                    <div class="settings-title">💬 Support</div>
+                    <button class="settings-btn" onclick="sendFeedback()">Send Feedback</button>
+                    <button class="settings-btn" onclick="showHelp()">Help & FAQ</button>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-item" data-target="home" onclick="showScreen('home')" aria-label="Home screen">
+                    <div class="nav-icon">🏠</div>
+                    <div>Home</div>
+                </button>
+                <button class="nav-item" data-target="log" onclick="showScreen('log')" aria-label="Log symptoms">
+                    <div class="nav-icon">📝</div>
+                    <div>Log</div>
+                </button>
+                <button class="nav-item" data-target="calendar" onclick="showScreen('calendar')" aria-label="Calendar view">
+                    <div class="nav-icon">📅</div>
+                    <div>Calendar</div>
+                </button>
+                <button class="nav-item" data-target="insights" onclick="showScreen('insights')" aria-label="Insights and trends">
+                    <div class="nav-icon">📊</div>
+                    <div>Insights</div>
+                </button>
+                <button class="nav-item active" data-target="settings" onclick="showScreen('settings')" aria-label="App settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>Settings</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast for non-critical notifications -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Modal for important interactions -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-title" id="modal-title">Title</div>
+            <div class="modal-text" id="modal-text">Content</div>
+            <div class="modal-buttons">
+                <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+                <button class="modal-btn primary" id="modal-action" onclick="closeModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App state
+        let currentScreen = 'home';
+        let currentMonth = 8; // September (0-indexed)
+        let currentYear = 2025;
+        let selectedDate = null;
+        
+        // Log data persistence
+        const LOGS_KEY = 'ct-logs';
+        
+        function loadLogs() { 
+            try { 
+                return JSON.parse(localStorage.getItem(LOGS_KEY)) || {}; 
+            } catch { 
+                return {}; 
+            } 
+        }
+        
+        function saveLogs(logs) { 
+            localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); 
+        }
+        
+        function dateKey(y, m, d) { 
+            return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; 
+        }
+        
+        // Cycle data structure
+        const cycleData = {
+            periodDays: [2, 3, 4, 5], // Days in current month with period
+            fertileDays: [12, 13, 15, 16], // Fertile window days
+            ovulationDays: [14], // Ovulation days
+        };
+        
+        // Settings state (persisted in localStorage)
+        const settings = {
+            'period-reminders': true,
+            'ovulation-alerts': true,
+            'pms-notifications': false,
+            'daily-reminders': false,
+            'medication-reminders': true,
+            'cloud-backup': true,
+            'usage-stats': false,
+            'premium-dismissed': false,
+            'selected-mode': 'cycle'
+        };
+        
+        // Load settings from localStorage
+        function loadSettings() {
+            const saved = localStorage.getItem('cycletracker-settings');
+            if (saved) {
+                Object.assign(settings, JSON.parse(saved));
+            }
+            
+            // Apply saved premium banner state
+            if (settings['premium-dismissed']) {
+                const banner = document.getElementById('premium-banner');
+                if (banner) banner.classList.add('dismissed');
+            }
+            
+            // Apply saved mode
+            const modeChips = document.querySelectorAll('.mode-chip');
+            modeChips.forEach(chip => {
+                chip.classList.remove('active');
+                if (chip.dataset.mode === settings['selected-mode']) {
+                    chip.classList.add('active');
+                }
+            });
+        }
+        
+        // Save settings to localStorage
+        function saveSettings() {
+            localStorage.setItem('cycletracker-settings', JSON.stringify(settings));
+        }
+        
+        // Screen navigation with data attributes
+        function showScreen(screenId) {
+            // Remove active class from all screens
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Add active class to target screen
+            document.getElementById(screenId).classList.add('active');
+            
+            // Update navigation using data attributes
+            updateNavigation(screenId);
+            currentScreen = screenId;
+            
+            // Initialize screen-specific content
+            if (screenId === 'calendar') {
+                generateCalendar();
+            } else if (screenId === 'log') {
+                initializeLogScreen();
+            } else if (screenId === 'home') {
+                refreshHomeOverview();
+            }
+        }
+        
+        function updateNavigation(activeScreen) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.target === activeScreen) {
+                    item.classList.add('active');
+                }
+            });
+        }
+        
+        // Mode switching with confirmation
+        function switchMode(element, modeName) {
+            const mode = element.dataset.mode;
+            
+            if (mode === 'ttc' || mode === 'contraception' || mode === 'perimenopause') {
+                const modeDescriptions = {
+                    'ttc': 'This will optimize tracking for conception:\n\n• Focus on fertile window\n• Track ovulation tests\n• Adjust predictions for pregnancy attempts\n• Add conception-related symptoms',
+                    'contraception': 'This will track birth control effectiveness:\n\n• Monitor contraceptive side effects\n• Track pill/IUD schedules\n• Adjust cycle predictions\n• Add medication reminders',
+                    'perimenopause': 'This will adapt to perimenopause changes:\n\n• Track irregular cycles\n• Monitor menopause symptoms\n• Adjust predictions for hormonal changes\n• Add hot flash tracking'
+                };
+                
+                showModal(`Switch to ${modeName} Mode?`, 
+                    modeDescriptions[mode] + '\n\nYou can change this anytime in settings.',
+                    'Switch Mode',
+                    false,
+                    () => {
+                        confirmModeSwitch(element, mode);
+                    });
+            } else {
+                confirmModeSwitch(element, mode);
+            }
+        }
+        
+        function confirmModeSwitch(element, mode) {
+            // Remove active from all mode chips
+            document.querySelectorAll('.mode-chip').forEach(chip => {
+                chip.classList.remove('active');
+            });
+            
+            // Add active to clicked chip
+            element.classList.add('active');
+            
+            // Save mode preference
+            settings['selected-mode'] = mode;
+            saveSettings();
+            
+            showToast(`Switched to ${mode} mode`);
+        }
+        
+        // Calendar generation with dynamic today and logged days
+        function generateCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+            
+            // Add day headers
+            const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dayHeaders.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'calendar-day-header';
+                header.textContent = day;
+                grid.appendChild(header);
+            });
+            
+            // Get first day of month and number of days
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const logs = loadLogs();
+            
+            // Add empty cells for days before month starts
+            for (let i = 0; i < firstDay; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'calendar-day';
+                grid.appendChild(emptyDay);
+            }
+            
+            // Add days of the month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day';
+                dayElement.textContent = day;
+                dayElement.onclick = () => selectDate(day);
+                
+                // Make keyboard accessible
+                dayElement.setAttribute('role', 'button');
+                dayElement.setAttribute('tabindex', '0');
+                dayElement.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { 
+                        e.preventDefault(); 
+                        selectDate(day); 
+                    }
+                });
+                
+                // Apply cycle phases
+                if (cycleData.periodDays.includes(day)) {
+                    dayElement.classList.add('period');
+                } else if (cycleData.ovulationDays.includes(day)) {
+                    dayElement.classList.add('ovulation');
+                } else if (cycleData.fertileDays.includes(day)) {
+                    dayElement.classList.add('fertile');
+                }
+                
+                // Mark today dynamically
+                const today = new Date();
+                if (day === today.getDate() && currentMonth === today.getMonth() && currentYear === today.getFullYear()) {
+                    dayElement.classList.add('today');
+                }
+                
+                // Mark logged days
+                const key = dateKey(currentYear, currentMonth, day);
+                if (logs[key]) {
+                    dayElement.classList.add('logged');
+                }
+                
+                grid.appendChild(dayElement);
+            }
+            
+            // Update calendar title
+            const months = ['January', 'February', 'March', 'April', 'May', 'June',
+                           'July', 'August', 'September', 'October', 'November', 'December'];
+            document.getElementById('calendar-title').textContent = `${months[currentMonth]} ${currentYear}`;
+        }
+        
+        function changeMonth(direction) {
+            currentMonth += direction;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            } else if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            generateCalendar();
+        }
+        
+        function selectDate(day) {
+            selectedDate = day;
+            // Navigate to log screen with selected date
+            showScreen('log');
+            updateLogScreenForDate(day);
+        }
+        
+        // Log screen functionality with data persistence
+        function initializeLogScreen() {
+            // default label
+            updateFlowLabel();
+            
+            // show today or selected date
+            if (selectedDate) { 
+                updateLogScreenForDate(selectedDate); 
+            } else {
+                const today = new Date(); 
+                const months = ['January', 'February', 'March', 'April', 'May', 'June',
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+                document.getElementById('log-date').textContent = 
+                    `Today - ${months[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+            }
+            
+            // prefill from logs if exists
+            const d = selectedDate ?? new Date().getDate();
+            prefillLog(dateKey(currentYear, currentMonth, d));
+        }
+        
+        function prefillLog(key) {
+            const logs = loadLogs();
+            resetLogForm();
+            
+            if (!logs[key]) return;
+            
+            const { flow = 0, moods = [], symptoms = [], notes = '' } = logs[key];
+            
+            document.getElementById('flowRange').value = flow;
+            updateFlowLabel();
+            
+            document.querySelectorAll('.mood-option').forEach(n => {
+                if (moods.includes(n.textContent.trim())) {
+                    n.classList.add('selected');
+                }
+            });
+            
+            document.querySelectorAll('.symptom-option').forEach(n => {
+                if (symptoms.includes(n.textContent.trim())) {
+                    n.classList.add('selected');
+                }
+            });
+            
+            document.querySelector('.notes-textarea').value = notes || '';
+        }
+        
+        function resetLogForm() {
+            document.getElementById('flowRange').value = 0;
+            updateFlowLabel();
+            document.querySelectorAll('.mood-option.selected, .symptom-option.selected').forEach(n => {
+                n.classList.remove('selected');
+            });
+            document.querySelector('.notes-textarea').value = '';
+        }
+        
+        // Home screen overview with real data
+        function refreshHomeOverview() {
+            const logs = loadLogs();
+            const keys = Object.keys(logs).sort(); // ISO strings sort chronologically
+            
+            if (!keys.length) {
+                document.getElementById('home-mood').textContent = '—';
+                document.getElementById('home-flow').textContent = 'None';
+                document.getElementById('home-last-log').textContent = 'Never';
+                return;
+            }
+            
+            const latest = logs[keys[keys.length - 1]];
+            const flowMap = ['None', 'Spotting', 'Light', 'Medium', 'Heavy'];
+            
+            // Update mood
+            const mood = latest.moods?.[0] || '—';
+            document.getElementById('home-mood').textContent = mood;
+            
+            // Update flow
+            const flow = flowMap[latest.flow ?? 0];
+            document.getElementById('home-flow').textContent = flow;
+            
+            // Update last log date
+            const lastLogDate = keys[keys.length - 1];
+            const today = new Date();
+            const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+            
+            if (lastLogDate === todayKey) {
+                document.getElementById('home-last-log').textContent = 'Today';
+            } else {
+                const [year, month, day] = lastLogDate.split('-');
+                document.getElementById('home-last-log').textContent = `${month}/${day}`;
+            }
+        }
+        
+        function updateFlowLabel() {
+            const value = document.getElementById('flowRange').value;
+            const labels = ['No flow', 'Spotting', 'Light flow', 'Medium flow', 'Heavy flow'];
+            document.getElementById('flow-label').textContent = labels[value];
+        }
+        
+        function toggleSelection(element) {
+            element.classList.toggle('selected');
+        }
+        
+        function saveLogEntry() {
+            // Collect form data
+            const flowValue = document.getElementById('flowRange').value;
+            const moods = [...document.querySelectorAll('.mood-option.selected')].map(n => n.textContent.trim());
+            const symptoms = [...document.querySelectorAll('.symptom-option.selected')].map(n => n.textContent.trim());
+            const notes = document.querySelector('.notes-textarea').value.trim();
+            
+            // Save to localStorage
+            const logs = loadLogs();
+            const d = selectedDate ?? new Date().getDate();
+            const key = dateKey(currentYear, currentMonth, d);
+            logs[key] = { 
+                flow: Number(flowValue), 
+                moods, 
+                symptoms, 
+                notes, 
+                timestamp: Date.now() 
+            };
+            saveLogs(logs);
+            
+            // Show success message
+            showToast('Entry saved successfully! ✓');
+            
+            // Reset state
+            selectedDate = null;
+            resetLogForm();
+            
+            // If coming from calendar, refresh its markers
+            if (currentScreen === 'log') {
+                generateCalendar();
+            }
+            
+            // Navigate back to home
+            setTimeout(() => showScreen('home'), 800);
+        }
+        
+        // Settings functionality with persistence
+        function toggleSetting(element, settingKey) {
+            element.classList.toggle('active');
+            const isActive = element.classList.contains('active');
+            
+            // Save setting
+            settings[settingKey] = isActive;
+            saveSettings();
+            
+            const settingName = element.parentElement.querySelector('span').textContent;
+            showToast(`${settingName} ${isActive ? 'enabled' : 'disabled'}`);
+        }
+        
+        function testNotifications() {
+            showToast('Sending test notification...');
+            
+            setTimeout(() => {
+                showModal('✅ Notification Test Complete', 
+                    'Test notification sent successfully!\n\n• Period reminder: Working ✓\n• Ovulation alert: Working ✓\n• Daily log reminder: Working ✓\n\nIf you didn\'t receive it, check your phone\'s notification settings.');
+            }, 2000);
+        }
+        
+        // Premium banner dismissal with persistence
+        function dismissPremiumBanner() {
+            settings['premium-dismissed'] = true;
+            saveSettings();
+            
+            document.getElementById('premium-banner').classList.add('dismissed');
+            showToast('Premium banner hidden');
+        }
+        
+        function updateLogScreenForDate(day) {
+            const months = ['January', 'February', 'March', 'April', 'May', 'June',
+                           'July', 'August', 'September', 'October', 'November', 'December'];
+            document.getElementById('log-date').textContent = 
+                `${months[currentMonth]} ${day}, ${currentYear}`;
+            
+            // Pre-fill flow if it's a period day
+            if (cycleData.periodDays.includes(day)) {
+                document.getElementById('flowRange').value = 2; // Medium flow
+                updateFlowLabel();
+            }
+        }
+        function showCustomSymptoms() {
+            showModal('Add Custom Symptom', 
+                'Track personalized data:\n\n• Discharge type/color\n• Pain location\n• Exercise activity\n• Diet changes\n• Medication\n• Skin condition\n• Water intake\n• Sleep quality\n• Or anything else you want to track!',
+                'Add Symptom');
+        }
+        
+        function showInsightInfo(type) {
+            const insights = {
+                'sleep': 'Sleep Patterns\n\nTracks your sleep quality and duration throughout your menstrual cycle. Shows correlations between cycle phases and sleep patterns to help you understand your natural rhythms.',
+                'mood': 'Mood Tracking\n\nMonitors emotional changes during different cycle phases. Helps identify patterns like PMS mood swings and provides insights for better mental health management.',
+                'pms': 'PMS Symptoms\n\nTracks the intensity and frequency of premenstrual symptoms including cramps, bloating, headaches, and mood changes. Helps predict and prepare for PMS.'
+            };
+            
+            showModal('Insight Explanation', insights[type]);
+        }
+        
+        function showPredictionDetails() {
+            showModal('How Predictions Work', 
+                'CycleTracker uses your personal data to predict your cycle:\n\n📊 Data Used:\n• Your last 6 cycles (minimum 3 required)\n• Average cycle length: 28 days\n• Period length: 5 days\n• Ovulation timing: Day 14\n\n🎯 Accuracy:\n• Period prediction: 85% accurate\n• Fertile window: 78% accurate\n• Gets more accurate over time\n\n⚠️ Remember:\n• Natural cycles can vary\n• Stress, illness affect timing\n• Always use backup contraception if needed');
+        }
+        
+        function addHomeWidget() {
+            showModal('Widget Added', 
+                'Home screen widget has been added!\n\nYou can now see your cycle information directly on your phone\'s home screen:\n\n• Current cycle day\n• Days until next period\n• Fertile window status\n• Quick log button');
+        }
+        
+        function shareWithPartner() {
+            showModal('Partner Access', 
+                'Share your cycle calendar with your partner:\n\n• Read-only access to cycle dates\n• Period and fertile window visibility\n• Your detailed symptoms remain private\n• Can be revoked anytime\n\nGenerate sharing link?',
+                'Generate Link');
+        }
+        
+        function exportData() {
+            showModal('Export Data', 
+                'Download all your cycle data:\n\n• Complete cycle history\n• Symptom logs and patterns\n• Mood and sleep data\n• Custom tracking data\n\nChoose format:\n• CSV for spreadsheets\n• JSON for backup',
+                'Download CSV');
+        }
+        
+        function backupData() {
+            showToast('Creating backup...');
+            
+            setTimeout(() => {
+                showModal('✅ Backup Complete', 
+                    'Your data has been successfully backed up!\n\n• 3 years of cycle data\n• All symptom logs\n• Custom tracking fields\n• Mood and sleep data\n\nBackup location: Encrypted cloud storage\nLast backup: Just now');
+            }, 2500);
+        }
+        
+        function deleteAllData() {
+            showModal('⚠️ Delete All Data', 
+                'This will permanently delete:\n\n• All cycle history (3 years)\n• Symptom logs and patterns\n• Mood and sleep tracking\n• Custom symptoms\n• Cloud backups\n• Account information\n\nThis action cannot be undone!',
+                'Delete Forever', 
+                true,
+                () => {
+                    showToast('Deleting all data...');
+                    
+                    setTimeout(() => {
+                        // Clear all localStorage data
+                        localStorage.removeItem('cycletracker-settings');
+                        localStorage.removeItem(LOGS_KEY);
+                        
+                        // Reset in-memory state
+                        Object.assign(settings, {
+                            'period-reminders': true,
+                            'ovulation-alerts': true,
+                            'pms-notifications': false,
+                            'daily-reminders': false,
+                            'medication-reminders': true,
+                            'cloud-backup': true,
+                            'usage-stats': false,
+                            'premium-dismissed': false,
+                            'selected-mode': 'cycle'
+                        });
+                        saveSettings();
+                        
+                        // Reset UI state
+                        document.getElementById('premium-banner')?.classList.remove('dismissed');
+                        selectedDate = null;
+                        
+                        // Refresh calendar and home screen
+                        generateCalendar();
+                        refreshHomeOverview();
+                        
+                        showModal('✅ All Data Deleted', 
+                            'Your data has been completely removed:\n\n• No cycle history remaining\n• No cloud backups\n• Account permanently deleted\n• App reset to initial state\n\nThank you for using CycleTracker. Feel free to start fresh anytime.',
+                            'Done');
+                    }, 1000);
+                });
+        }
+        
+        function sendFeedback() {
+            showModal('Send Feedback', 
+                'Help us improve CycleTracker!\n\nTell us about:\n• Features you\'d like to see\n• Issues you\'ve encountered\n• What you love about the app\n• Suggestions for improvements\n\nYour feedback helps us make the app better for everyone.',
+                'Write Feedback');
+        }
+        
+        function showHelp() {
+            showModal('Help & FAQ', 
+                'Common questions:\n\n• How to track irregular cycles?\n• Understanding cycle predictions\n• Managing notifications\n• Privacy and data security\n• Interpreting insights\n• Troubleshooting sync issues\n\nNeed more help? Contact our support team.',
+                'Contact Support');
+        }
+        
+        // Toast notifications for non-critical feedback
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Modal functionality
+        function showModal(title, text, actionText = 'OK', isDangerous = false, callback = null) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-text').textContent = text;
+            document.getElementById('modal-action').textContent = actionText;
+            
+            const actionBtn = document.getElementById('modal-action');
+            if (isDangerous) {
+                actionBtn.style.background = '#dc3545';
+                actionBtn.onclick = callback || function() {
+                    showToast('Action completed');
+                };
+            } else {
+                actionBtn.style.background = '#007bff';
+                actionBtn.onclick = callback || closeModal;
+            }
+            
+            document.getElementById('modal').classList.add('show');
+        }
+        
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+        
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSettings();
+            showScreen('home');
+            
+            // Close modal when clicking outside
+            document.getElementById('modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
